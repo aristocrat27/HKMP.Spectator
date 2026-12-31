@@ -9,7 +9,17 @@ namespace HKMP.Spectator.Client
     {
         public static Texture2D Binoculars { get; private set; }
 
-        public static Texture2D CursorArrow { get; private set; }
+        public static Texture2D ArrowCursor { get; private set; }
+
+        public static Texture2D SoulIcon { get; private set; }
+
+        public static void Dispose()
+        {
+            UnityEngine.Object.Destroy(Binoculars);
+            UnityEngine.Object.Destroy(ArrowCursor);
+            UnityEngine.Object.Destroy(SoulIcon);
+            Binoculars = ArrowCursor = SoulIcon = null;
+        }
 
         public static void Initialize()
         {
@@ -20,11 +30,15 @@ namespace HKMP.Spectator.Client
                     CreateBinocularsIcon();
             }
 
-            if (CursorArrow == null)
+            if (ArrowCursor == null)
             {
-                CursorArrow = LoadEmbeddedTexture(
-                    "HKMP.Spectator.Resources.arrow_cursor.png") ??
-                    CreateFallbackArrow();
+                ArrowCursor = LoadEmbeddedTexture(
+                    "HKMP.Spectator.Resources.arrow_cursor.png");
+            }
+
+            if (SoulIcon == null)
+            {
+                SoulIcon = CreateSoulIcon();
             }
         }
 
@@ -59,7 +73,7 @@ namespace HKMP.Spectator.Client
                     }
 
                     Texture2D texture =
-                        new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                        new Texture2D(2, 2, TextureFormat.RGBA32, true);
 
                     if (!texture.LoadImage(bytes))
                     {
@@ -67,17 +81,17 @@ namespace HKMP.Spectator.Client
                         return null;
                     }
 
-                    texture.name = "HKMP.Spectator.CursorArrow";
+                    texture.name = resourceName;
                     texture.wrapMode = TextureWrapMode.Clamp;
-                    texture.filterMode = FilterMode.Bilinear;
+                    texture.filterMode = FilterMode.Trilinear;
                     return texture;
                 }
             }
             catch (Exception ex)
             {
                 Modding.Logger.LogError(
-                    "[HKMP.Spectator] Could not load cursor texture: " +
-                    ex.Message);
+                    "[HKMP.Spectator] Could not load embedded texture '" +
+                    resourceName + "': " + ex.Message);
                 return null;
             }
         }
@@ -87,22 +101,15 @@ namespace HKMP.Spectator.Client
             const int width = 128;
             const int height = 96;
 
-            Color clear = new Color(0f, 0f, 0f, 0f);
             Color outline = new Color(0.015f, 0.09f, 0.14f, 1f);
             Color ivory = new Color(0.98f, 0.97f, 0.88f, 1f);
             Color lens = new Color(0.07f, 0.34f, 0.42f, 1f);
             Color lensLight = new Color(0.25f, 0.62f, 0.67f, 1f);
 
             Texture2D texture =
-                new Texture2D(width, height, TextureFormat.RGBA32, false);
+                new Texture2D(width, height, TextureFormat.RGBA32, true);
 
-            Color[] pixels = new Color[width * height];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                pixels[i] = clear;
-            }
-
-            texture.SetPixels(pixels);
+            texture.SetPixels(new Color[width * height]);
 
             DrawCircle(texture, 43, 43, 28, outline);
             DrawCircle(texture, 85, 43, 28, outline);
@@ -121,10 +128,10 @@ namespace HKMP.Spectator.Client
             DrawRectangle(texture, 31, 65, 51, 68, ivory);
             DrawRectangle(texture, 77, 65, 97, 68, ivory);
 
-            texture.Apply(false, false);
+            texture.Apply(true, false);
             texture.name = "HKMP.Spectator.Binoculars";
             texture.wrapMode = TextureWrapMode.Clamp;
-            texture.filterMode = FilterMode.Bilinear;
+            texture.filterMode = FilterMode.Trilinear;
             return texture;
         }
 
@@ -178,45 +185,53 @@ namespace HKMP.Spectator.Client
             }
         }
 
-        private static Texture2D CreateFallbackArrow()
+        private static Texture2D CreateSoulIcon()
         {
-            Texture2D texture =
-                new Texture2D(32, 32, TextureFormat.RGBA32, false);
-
-            Color clear = new Color(0f, 0f, 0f, 0f);
-            Color fill = new Color(0.98f, 0.97f, 0.88f, 1f);
-            Color border = new Color(0.015f, 0.09f, 0.14f, 1f);
-            Color[] pixels = new Color[32 * 32];
-
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                pixels[i] = clear;
-            }
-
-            texture.SetPixels(pixels);
-
-            for (int y = 3; y < 29; y++)
-            {
-                int maxX = y < 17 ? 10 : 10 + (y - 17) / 2;
-                for (int x = 3; x <= maxX && x < 29; x++)
-                {
-                    texture.SetPixel(x, y, border);
-                }
-            }
-
-            for (int y = 5; y < 26; y++)
-            {
-                int maxX = y < 16 ? 7 : 7 + (y - 16) / 2;
-                for (int x = 5; x <= maxX && x < 27; x++)
-                {
-                    texture.SetPixel(x, y, fill);
-                }
-            }
-
-            texture.Apply(false, false);
+            const int size = 64;
+            Color outline = new Color(0.015f, 0.09f, 0.17f, 1f);
+            Color rim = new Color(0.09f, 0.48f, 0.68f, 1f);
+            Color core = new Color(0.57f, 0.86f, 0.95f, 1f);
+            Color glint = new Color(0.94f, 1f, 1f, 1f);
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            texture.SetPixels(new Color[size * size]);
+            DrawCircle(texture, 32, 32, 28, outline);
+            DrawCircle(texture, 32, 32, 24, rim);
+            DrawCircle(texture, 32, 32, 18, core);
+            DrawEllipse(texture, 25, 41, 5, 8, glint);
+            DrawCircle(texture, 40, 23, 3, glint);
+            texture.Apply(true, true);
+            texture.name = "HKMP.Spectator.SoulIcon";
             texture.wrapMode = TextureWrapMode.Clamp;
-            texture.filterMode = FilterMode.Bilinear;
+            texture.filterMode = FilterMode.Trilinear;
             return texture;
+        }
+
+        private static void DrawEllipse(
+            Texture2D texture,
+            int centerX,
+            int centerY,
+            int radiusX,
+            int radiusY,
+            Color color)
+        {
+            int minimumX = Mathf.Max(0, centerX - radiusX);
+            int maximumX = Mathf.Min(texture.width - 1, centerX + radiusX);
+            int minimumY = Mathf.Max(0, centerY - radiusY);
+            int maximumY = Mathf.Min(texture.height - 1, centerY + radiusY);
+            float rx = Mathf.Max(1f, radiusX);
+            float ry = Mathf.Max(1f, radiusY);
+            for (int y = minimumY; y <= maximumY; y++)
+            {
+                for (int x = minimumX; x <= maximumX; x++)
+                {
+                    float dx = (x - centerX) / rx;
+                    float dy = (y - centerY) / ry;
+                    if (dx * dx + dy * dy <= 1f)
+                    {
+                        texture.SetPixel(x, y, color);
+                    }
+                }
+            }
         }
     }
 }
